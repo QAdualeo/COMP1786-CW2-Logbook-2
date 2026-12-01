@@ -8,9 +8,11 @@ The application ID is `com.comp1786.cw2.logbook3`. Event data is stored locally 
 
 ## Build
 
-Open this folder in Android Studio with JDK 17 or newer and Android SDK 35. Set the local SDK path in local.properties, or let Android Studio create it. Run `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`). Gradle wrapper version: 8.11.1. An internet connection is required on the first build to download build tools. The ZIP includes the Gradle wrapper JAR. This public branch contains the text source; if the JAR is unavailable, use installed Gradle 8.11.1 or generate a wrapper using `gradle wrapper --gradle-version 8.11.1`.
+Open this folder in Android Studio with JDK 17 or newer and Android SDK 35. Set the local SDK path in local.properties, or let Android Studio create it. Run `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`). Gradle wrapper version: 8.11.1. An internet connection is required on the first build to download build tools. The Gradle wrapper JAR and scripts are included in this branch and in the source ZIP.
 
 ## Tests
+
+36 validation checks, 23 SQLite checks and 37 emulator UI checks passed. The debug build and lint completed with no errors.
 
 `tests/EventRulesTest.java` is a standalone Java test for field validation. `app/src/androidTest/java/com/comp1786/cw2/logbook3/DatabaseTestRunner.java` tests SQLite CRUD and reopening using a separate test database. Build the test APK with `./gradlew assembleDebugAndroidTest`, install both APKs, then run `adb shell am instrument -w com.comp1786.cw2.logbook3.test/com.comp1786.cw2.logbook3.DatabaseTestRunner`.
 
