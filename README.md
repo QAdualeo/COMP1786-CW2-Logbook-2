@@ -4,7 +4,7 @@ Standalone Android Java application for Exercise 2: add and list events in proce
 
 ## Build
 
-Open this project in Android Studio with JDK 17+, Android SDK 35 and Gradle 8.11.1. If the IDE requests a Gradle distribution, select an installed Gradle 8.11.1 distribution. Run `gradle assembleDebug lintDebug`. A wrapper can also be generated with `gradle wrapper --gradle-version 8.11.1`.
+Open this project in Android Studio with JDK 17+ and Android SDK 35. Let Android Studio create local.properties for the SDK path. The Gradle 8.11.1 wrapper is included. Run `./gradlew assembleDebug lintDebug` (Windows: `gradlew.bat assembleDebug lintDebug`). The first build needs an internet connection to download the build tools.
 
 ## Features
 
@@ -14,6 +14,6 @@ Application ID: `com.comp1786.cw2.logbook2`. No database, account login, network
 
 ## Verification
 
-30 independent Java checks and 13 emulator assertions passed. Android debug build and lint completed with zero errors. Tested on emulator-5554; physical-device testing has not been performed.
+30 independent Java checks and 16 emulator UI checks passed. Android debug build and lint completed with zero errors. Tested on emulator-5554; physical-device testing has not been performed.
 
 Implementation, testing and logbook preparation were assisted by OpenAI Codex.
