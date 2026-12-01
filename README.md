@@ -1,19 +1,19 @@
-# COMP1786 CW2 Logbook 2
+# COMP1786 CW2 Logbook 3
 
-Standalone Android Java application for Exercise 2: add and list events in process memory.
+This is Exercise 3, continued from the standalone CW2 Logbook 2 app. It uses Java and Android SQLiteOpenHelper. It is separate from the Individual Coursework Event Manager project.
+
+Features: add and list events, choose Upcoming/Completed/Cancelled, edit, confirm deletion, and restore saved events after the app is reopened. Each event has a stable database ID. Required text, event type, status and real dates are checked before saving.
+
+The application ID is `com.comp1786.cw2.logbook3`. Event data is stored locally in `events.db`. Logbook 2 remains a separate app with its in-memory implementation.
 
 ## Build
 
-Open this project in Android Studio with JDK 17+, Android SDK 35 and Gradle 8.11.1. If the IDE requests a Gradle distribution, select an installed Gradle 8.11.1 distribution. Run `gradle assembleDebug lintDebug`. A wrapper can also be generated with `gradle wrapper --gradle-version 8.11.1`.
+Open this folder in Android Studio with JDK 17 or newer and Android SDK 35. Set the local SDK path in local.properties, or let Android Studio create it. Run `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`). Gradle wrapper version: 8.11.1. An internet connection is required on the first build to download build tools. The ZIP includes the Gradle wrapper JAR. This public branch contains the text source; if the JAR is unavailable, use installed Gradle 8.11.1 or generate a wrapper using `gradle wrapper --gradle-version 8.11.1`.
 
-## Features
+## Tests
 
-Each event includes name, date, location, organiser and one of Conference, Workshop, Seminar, Social or Other. All fields are required. Dates use strict DD/MM/YYYY validation and an optional date picker. Events are lost when the app process restarts.
+`tests/EventRulesTest.java` is a standalone Java test for field validation. `app/src/androidTest/java/com/comp1786/cw2/logbook3/DatabaseTestRunner.java` tests SQLite CRUD and reopening using a separate test database. Build the test APK with `./gradlew assembleDebugAndroidTest`, install both APKs, then run `adb shell am instrument -w com.comp1786.cw2.logbook3.test/com.comp1786.cw2.logbook3.DatabaseTestRunner`.
 
-Application ID: `com.comp1786.cw2.logbook2`. No database, account login, network permission or remote service.
+Database version 1 is the initial schema. No upgrade from the earlier in-memory app is needed. A future schema change would need a database migration. The small coursework app runs local database calls on the UI thread; a larger application should use background work. Uninstalling or clearing app data removes local events. Physical-device testing has not been performed.
 
-## Verification
-
-30 independent Java checks and 13 emulator assertions passed. Android debug build and lint completed with zero errors. Tested on emulator-5554; physical-device testing has not been performed.
-
-Implementation, testing and logbook preparation were assisted by OpenAI Codex.
+OpenAI Codex assisted with implementation, tests and the logbook. The student should review the work and follow module rules on permitted assistance.

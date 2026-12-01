@@ -1,4 +1,4 @@
-package com.comp1786.cw2.logbook2;
+package com.comp1786.cw2.logbook3;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -12,6 +12,7 @@ public final class EventRules {
     };
     private static final DateTimeFormatter DATE = DateTimeFormatter
             .ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    public static final String[] STATUSES = {"Upcoming", "Completed", "Cancelled"};
 
     private EventRules() {}
 
@@ -54,5 +55,26 @@ public final class EventRules {
             }
         }
         return "Select an event type.";
+    }
+
+    public static String statusError(String value) {
+        for (int i = 0; i < STATUSES.length; i++) {
+            if (STATUSES[i].equals(value)) return null;
+        }
+        return "Select an event status.";
+    }
+
+    public static String eventError(Event event) {
+        String message = required(event.name, "Event name");
+        if (message != null) return message;
+        message = dateError(event.date);
+        if (message != null) return message;
+        message = required(event.location, "Location");
+        if (message != null) return message;
+        message = required(event.organiser, "Organiser");
+        if (message != null) return message;
+        message = typeError(event.type);
+        if (message != null) return message;
+        return statusError(event.status);
     }
 }

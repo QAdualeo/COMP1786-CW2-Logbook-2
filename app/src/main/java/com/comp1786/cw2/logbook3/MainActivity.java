@@ -1,4 +1,4 @@
-package com.comp1786.cw2.logbook2;
+package com.comp1786.cw2.logbook3;
 
 import android.app.*;
 import android.os.Bundle;
@@ -7,16 +7,20 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
+import android.database.sqlite.SQLiteException;
 import android.widget.*;
 import java.time.LocalDate;
 import java.util.Locale;
+import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     private LinearLayout page;
     private EditText name, date, location, organiser;
-    private Spinner type;
+    private Spinner type, status;
     private TextView error;
     private boolean adding;
+    private long editingId = -1;
+    private EventDatabase database;
 
     private int dp(int n) {
         return Math.round(n * getResources().getDisplayMetrics().density);
@@ -57,25 +61,77 @@ public class MainActivity extends Activity {
     }
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        if (saved != null && saved.getBoolean("adding")) showForm(); else showList();
+        database = new EventDatabase(this);
+        if (saved != null && saved.getBoolean("adding")) {
+            showForm(null);
+            editingId = saved.getLong("editingId", -1);
+            if (editingId != -1) {
+                for (Event event : database.all()) {
+                    if (event.id == editingId) {
+                        showForm(event);
+                        break;
+                    }
+                }
+            }
+        } else {
+            showList();
+        }
     }
     private void showList() {
         adding = false; screen(getString(R.string.title));
-        page.addView(text(getString(R.string.memory_note), 14, false));
-        button(R.string.add, R.id.add, this::showForm);
-        page.addView(text("Events: " + MemoryStore.all().size(), 16, true));
-        if (MemoryStore.all().isEmpty()) {
+        editingId = -1;
+        page.addView(text(getString(R.string.storage_note), 14, false));
+        button(R.string.add, R.id.add, () -> showForm(null));
+        ArrayList<Event> events;
+        try {
+            events = database.all();
+        } catch (SQLiteException e) {
+            page.addView(text(getString(R.string.load_error), 16, true));
+            return;
+        }
+        page.addView(text("Events: " + events.size(), 16, true));
+        if (events.isEmpty()) {
             LinearLayout empty = card();
             empty.addView(text(getString(R.string.empty), 22, true));
             empty.addView(text(getString(R.string.empty_hint), 15, false));
         }
-        for (Event event : MemoryStore.all()) {
+        for (Event event : events) {
             LinearLayout row = card(); row.addView(text(event.name, 22, true));
             row.addView(text("Date: " + event.date, 16, false));
             row.addView(text("Location: " + event.location, 16, false));
             row.addView(text("Organiser: " + event.organiser, 16, false));
             row.addView(text("Type: " + event.type, 16, true));
+            row.addView(text("Status: " + event.status, 16, true));
+            LinearLayout actions = new LinearLayout(this);
+            Button edit = new Button(this);
+            edit.setText(R.string.edit);
+            edit.setContentDescription("Edit " + event.name);
+            edit.setOnClickListener(view -> showForm(event));
+            actions.addView(edit, new LinearLayout.LayoutParams(0, dp(52), 1));
+            Button delete = new Button(this);
+            delete.setText(R.string.delete);
+            delete.setContentDescription("Delete " + event.name);
+            delete.setOnClickListener(view -> confirmDelete(event));
+            actions.addView(delete, new LinearLayout.LayoutParams(0, dp(52), 1));
+            row.addView(actions);
         }
+    }
+
+    private void confirmDelete(Event event) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.delete_title)
+                .setMessage("Delete \"" + event.name + "\"?")
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (dialog, which) -> {
+                    try {
+                        if (!database.delete(event.id)) {
+                            Toast.makeText(this, R.string.not_found, Toast.LENGTH_SHORT).show();
+                        }
+                        showList();
+                    } catch (SQLiteException e) {
+                        Toast.makeText(this, R.string.delete_error, Toast.LENGTH_LONG).show();
+                    }
+                }).show();
     }
     private EditText field(String label, String hint, int id) {
         TextView title = text(label, 16, true); page.addView(title);
@@ -85,8 +141,10 @@ public class MainActivity extends Activity {
         title.setLabelFor(id); page.addView(input, new LinearLayout.LayoutParams(-1, dp(52)));
         return input;
     }
-    private void showForm() {
-        adding = true; screen(getString(R.string.add));
+    private void showForm(Event event) {
+        adding = true;
+        editingId = event == null ? -1 : event.id;
+        screen(getString(event == null ? R.string.add : R.string.edit));
         page.addView(text(getString(R.string.form_hint), 14, false));
         name = field("Event name", "e.g. Campus workshop", R.id.name);
         date = field("Event date", "DD/MM/YYYY", R.id.date);
@@ -112,6 +170,23 @@ public class MainActivity extends Activity {
                 R.array.event_types, android.R.layout.simple_spinner_item);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         type.setAdapter(adapter); page.addView(type, new LinearLayout.LayoutParams(-1, dp(52)));
+        page.addView(text("Event status", 16, true));
+        status = new Spinner(this);
+        status.setId(R.id.status);
+        status.setContentDescription("Event status");
+        ArrayAdapter<CharSequence> statusAdapter = ArrayAdapter.createFromResource(this,
+                R.array.event_statuses, android.R.layout.simple_spinner_item);
+        statusAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        status.setAdapter(statusAdapter);
+        page.addView(status, new LinearLayout.LayoutParams(-1, dp(52)));
+        if (event != null) {
+            name.setText(event.name);
+            date.setText(event.date);
+            location.setText(event.location);
+            organiser.setText(event.organiser);
+            type.setSelection(adapter.getPosition(event.type));
+            status.setSelection(statusAdapter.getPosition(event.status));
+        }
         error = text("", 14, true); error.setId(R.id.error); error.setTextColor(0xFF9A2438);
         error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); page.addView(error);
         button(R.string.save, R.id.save, this::save);
@@ -128,6 +203,7 @@ public class MainActivity extends Activity {
         String eventLocation = location.getText().toString();
         String eventOrganiser = organiser.getText().toString();
         String eventType = type.getSelectedItem().toString();
+        String eventStatus = status.getSelectedItem().toString();
         boolean validInput = true;
 
         if (!valid(name, EventRules.required(eventName, "Event name"))) {
@@ -147,6 +223,8 @@ public class MainActivity extends Activity {
         if (typeError != null) {
             validInput = false;
         }
+        String statusError = EventRules.statusError(eventStatus);
+        if (statusError != null) validInput = false;
 
         InputMethodManager keyboard = (InputMethodManager)
                 getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -155,21 +233,40 @@ public class MainActivity extends Activity {
         if (!validInput) {
             if (typeError != null) {
                 error.setText(typeError);
+            } else if (statusError != null) {
+                error.setText(statusError);
             } else {
                 error.setText(R.string.invalid);
             }
             return;
         }
 
-        Event event = new Event(eventName, eventDate, eventLocation,
-                eventOrganiser, eventType);
-        MemoryStore.add(event);
-        showList();
+        Event event = new Event(editingId, eventName, eventDate, eventLocation,
+                eventOrganiser, eventType, eventStatus);
+        try {
+            if (editingId == -1) {
+                database.add(event);
+            } else if (!database.update(event)) {
+                error.setText(R.string.not_found);
+                return;
+            }
+            showList();
+        } catch (SQLiteException e) {
+            error.setText(R.string.save_error);
+        } catch (IllegalArgumentException e) {
+            error.setText(e.getMessage());
+        }
     }
     @Override public void onSaveInstanceState(Bundle saved) {
-        saved.putBoolean("adding", adding); super.onSaveInstanceState(saved);
+        saved.putBoolean("adding", adding);
+        saved.putLong("editingId", editingId);
+        super.onSaveInstanceState(saved);
     }
     @Override public void onBackPressed() {
         if (adding) showList(); else super.onBackPressed();
+    }
+    @Override public void onDestroy() {
+        database.close();
+        super.onDestroy();
     }
 }
