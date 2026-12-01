@@ -118,23 +118,52 @@ public class MainActivity extends Activity {
         button(R.string.cancel, R.id.cancel, this::showList);
     }
     private boolean valid(EditText field, String message) {
-        field.setError(message); return message == null;
+        field.setError(message);
+        return message == null;
     }
+
     private void save() {
-        boolean valid = valid(name, EventRules.required(name.getText().toString(), "Event name"));
-        valid &= valid(date, EventRules.dateError(date.getText().toString()));
-        valid &= valid(location, EventRules.required(location.getText().toString(), "Location"));
-        valid &= valid(organiser, EventRules.required(organiser.getText().toString(), "Organiser"));
-        String typeName = type.getSelectedItem().toString();
-        String typeError = EventRules.typeError(typeName);
-        if (typeError != null) valid = false;
-        ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
-                .hideSoftInputFromWindow(name.getWindowToken(), 0);
-        if (!valid) {
-            error.setText(typeError == null ? getString(R.string.invalid) : typeError); return;
+        String eventName = name.getText().toString();
+        String eventDate = date.getText().toString();
+        String eventLocation = location.getText().toString();
+        String eventOrganiser = organiser.getText().toString();
+        String eventType = type.getSelectedItem().toString();
+        boolean validInput = true;
+
+        if (!valid(name, EventRules.required(eventName, "Event name"))) {
+            validInput = false;
         }
-        MemoryStore.add(new Event(name.getText().toString(), date.getText().toString(),
-                location.getText().toString(), organiser.getText().toString(), typeName));
+        if (!valid(date, EventRules.dateError(eventDate))) {
+            validInput = false;
+        }
+        if (!valid(location, EventRules.required(eventLocation, "Location"))) {
+            validInput = false;
+        }
+        if (!valid(organiser, EventRules.required(eventOrganiser, "Organiser"))) {
+            validInput = false;
+        }
+
+        String typeError = EventRules.typeError(eventType);
+        if (typeError != null) {
+            validInput = false;
+        }
+
+        InputMethodManager keyboard = (InputMethodManager)
+                getSystemService(Context.INPUT_METHOD_SERVICE);
+        keyboard.hideSoftInputFromWindow(name.getWindowToken(), 0);
+
+        if (!validInput) {
+            if (typeError != null) {
+                error.setText(typeError);
+            } else {
+                error.setText(R.string.invalid);
+            }
+            return;
+        }
+
+        Event event = new Event(eventName, eventDate, eventLocation,
+                eventOrganiser, eventType);
+        MemoryStore.add(event);
         showList();
     }
     @Override public void onSaveInstanceState(Bundle saved) {
